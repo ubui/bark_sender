@@ -1,0 +1,11 @@
+.DS_Store
+node_modules
+package-lock.json
+
+# Bark iOS 客户端源码，仅作参考，不属于扩展产物，禁止提交和打包
+Bark/
+
+# 构建产物直接入库（dist/chrome、dist/safari），不忽略
+
+# Xcode 工程由 scripts/build-safari-app.sh 生成，不入库
+safari-app/

@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Bark Sender",
+  "version": "1.0.0",
+  "description": "Push web content to iOS via the Bark app.",
+  "homepage_url": "https://github.com/ubui/bark_sender",
+  "icons": {
+    "16": "assets/icon.png",
+    "48": "assets/icon.png",
+    "128": "assets/icon.png"
+  },
+  "action": {
+    "default_title": "Bark Sender",
+    "default_popup": "popup/index.html"
+  },
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "clipboardRead",
+    "storage",
+    "notifications"
+  ],
+  "host_permissions": [
+    "*://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "options/index.html"
+  }
+}
