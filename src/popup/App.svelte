@@ -84,6 +84,23 @@
   let deviceList: Device[] = [];
   let msgGroups: string[] = [];
 
+  // 仅在值真正变化时写存储：blur 在每次失焦都会触发，
+  // 无脑 set 会反复唤醒 storage 并触发同步，产生无谓的 CPU / 网络开销
+  let savedTarget = '';
+  let savedGroup = EMPTY_GROUP;
+  const persistGroup = () => {
+    if (sendGroup !== savedGroup) {
+      savedGroup = sendGroup;
+      localStore.set({ currentGroup: sendGroup });
+    }
+  };
+  const persistTarget = () => {
+    if (sendTarget !== savedTarget) {
+      savedTarget = sendTarget;
+      localStore.set({ currentSelect: sendTarget });
+    }
+  };
+
   onMount(async () => {
     // 初始数据并行读取：一次批量 sync + 两次并行 local，替代原来的 5 次串行等待
     const [{ deviceList: devices, msgGroups: groups, rememberGroup }, currentSelect, currentGroup] =
@@ -95,9 +112,11 @@
 
     deviceList = devices;
     sendTarget = currentSelect || devices[0]?.url || '';
+    savedTarget = currentSelect || '';
 
     msgGroups = [EMPTY_GROUP, ...groups];
     sendGroup = rememberGroup ? currentGroup || EMPTY_GROUP : EMPTY_GROUP;
+    savedGroup = currentGroup || EMPTY_GROUP;
   });
 </script>
 
@@ -105,7 +124,7 @@
   <div class="send-option">
     <span>目标分组</span>
     <span class="select-wrapper">
-      <select bind:value={sendGroup} on:blur={() => localStore.set({ currentGroup: sendGroup })}>
+      <select bind:value={sendGroup} on:blur={persistGroup}>
         {#each msgGroups as group}
           <option value={group}>{group === EMPTY_GROUP ? EMPTY_GROUP_NAME : group}</option>
         {/each}
@@ -115,7 +134,7 @@
   <div class="send-option">
     <span>目标设备</span>
     <span class="select-wrapper">
-      <select bind:value={sendTarget} on:blur={() => localStore.set({ currentSelect: sendTarget })}>
+      <select bind:value={sendTarget} on:blur={persistTarget}>
         {#each deviceList as { alias, url }}
           <option value={url}>{alias}</option>
         {/each}

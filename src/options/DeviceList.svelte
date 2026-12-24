@@ -235,7 +235,10 @@
       margin-left: 4px;
     }
     input {
-      animation: blink 0.8s ease-in-out;
+      /* 尊重系统「减少动态效果」偏好：跳过闪烁动画，降低渲染 / GPU 开销 */
+      @media (prefers-reduced-motion: no-preference) {
+        animation: blink 0.8s ease-in-out;
+      }
     }
   }
 

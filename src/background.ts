@@ -8,7 +8,9 @@ const enum PushType {
 }
 
 // Storage 初始化
-chrome.runtime.onInstalled.addListener(() => {
+// 仅回写缺失 / 过期的键：onInstalled 在安装、扩展更新、浏览器更新时都会触发，
+// 无条件整包 set 会白白唤醒 storage.sync 云同步（网络、CPU、能耗）
+const initStorage = (): void => {
   chrome.storage.sync.get((storage) => {
     const thisStorage = storage as SyncStore;
 
@@ -26,9 +28,20 @@ chrome.runtime.onInstalled.addListener(() => {
         : '',
       msgGroups: thisStorage.msgGroups || [],
     };
-    syncStore.set(initStore);
+
+    const changedKeys = (Object.keys(initStore) as (keyof SyncStore)[]).filter(
+      (key) => JSON.stringify(thisStorage[key]) !== JSON.stringify(initStore[key])
+    );
+    if (changedKeys.length === 0) {
+      return;
+    }
+    const patch = changedKeys.reduce(
+      (partial, key) => ({ ...partial, [key]: initStore[key] }),
+      {}
+    ) as Partial<SyncStore>;
+    syncStore.set(patch);
   });
-});
+};
 
 // 右键菜单相关
 // 兼容说明：Safari 在 iOS 上不提供 contextMenus；macOS 上 create 抛错会中断后续菜单项的创建，
@@ -41,26 +54,43 @@ const createContextMenu = (item: Parameters<typeof chrome.contextMenus.create>[0
   }
 };
 
-chrome.runtime.onInstalled.addListener(() => {
+const initContextMenus = (): void => {
   if (!chrome.contextMenus) {
     return;
   }
 
-  createContextMenu({
-    id: PushType.TEXT,
-    title: '推送所选文字至 Bark',
-    contexts: ['selection'],
-  });
-  createContextMenu({
-    id: PushType.PAGE,
-    title: '推送当前页面至 Bark',
-    contexts: ['page'],
-  });
-  createContextMenu({
-    id: PushType.LINK,
-    title: '推送此链接至 Bark',
-    contexts: ['link'],
-  });
+  const createAll = (): void => {
+    createContextMenu({
+      id: PushType.TEXT,
+      title: '推送所选文字至 Bark',
+      contexts: ['selection'],
+    });
+    createContextMenu({
+      id: PushType.PAGE,
+      title: '推送当前页面至 Bark',
+      contexts: ['page'],
+    });
+    createContextMenu({
+      id: PushType.LINK,
+      title: '推送此链接至 Bark',
+      contexts: ['link'],
+    });
+  };
+
+  // 先清空再重建：菜单项在扩展 / 浏览器更新后仍然保留，直接重复 create 会抛
+  // 「duplicate id」异常——异常构造与 console 落盘在每次更新时都白白消耗 CPU
+  try {
+    chrome.contextMenus.removeAll(createAll);
+  } catch (e) {
+    console.error(e);
+    createAll();
+  }
+};
+
+// 合并为单个 onInstalled 监听器：一次唤醒完成存储初始化与菜单重建，减少后台启动开销
+chrome.runtime.onInstalled.addListener(() => {
+  initStorage();
+  initContextMenus();
 });
 
 chrome.contextMenus?.onClicked?.addListener((event, tab) => {

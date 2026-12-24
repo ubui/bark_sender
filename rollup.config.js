@@ -51,8 +51,8 @@ export default [
     plugins: [
       // always put chromeExtension() before other plugins
       chromeExtension(),
-      // Adds a Chrome extension reloader during watch mode
-      simpleReloader(),
+      // 开发监听模式的热重载器：仅开发构建注入，生产包不携带其监听代码，减少常驻开销
+      !isProduction && simpleReloader(),
       svelte({
         preprocess: autoPreprocess(),
       }),

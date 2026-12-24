@@ -15,7 +15,16 @@
     rememberGroup: false,
   };
 
+  // 已持久化的值快照，用于变化检测
+  let savedOptions: Options = { ...options };
+
   const updateOption = (optionKey: keyof Options) => {
+    // 仅在值真正变化时写存储：select 的 blur 等事件每次都会触发，
+    // 重复 set 会唤醒 storage 同步，产生无谓的 CPU / 网络开销
+    if (options[optionKey] === savedOptions[optionKey]) {
+      return;
+    }
+    (savedOptions as Record<string, unknown>)[optionKey] = options[optionKey];
     syncStore.set({ [optionKey]: options[optionKey] });
   };
 
@@ -27,6 +36,7 @@
       'pushSound',
       'rememberGroup',
     ]);
+    savedOptions = { ...options };
   });
 </script>
 
