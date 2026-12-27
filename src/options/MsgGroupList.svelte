@@ -66,7 +66,7 @@
   <tbody>
     {#each msgGroups as group}
       <tr>
-        <td class="item_name">{group}</td>
+        <td class="item_name" title={group}>{group}</td>
         <td class="group-tools">
           <button class="tool-edit" title="编辑分组" on:click={() => editGroup(group)}>
             <i class="iconfont icon-bianji" />
@@ -93,19 +93,29 @@
 </form>
 
 <style lang="scss">
+  .option-title {
+    margin: 14px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
   .group-table {
     width: 100%;
     text-align: left;
     overflow-wrap: break-word;
     table-layout: fixed;
     border-collapse: collapse;
-    color: #666666;
+    color: var(--text-secondary);
+    font-size: 12px;
 
     thead {
       border-bottom: 1px solid #cccccc;
     }
     th {
-      padding-bottom: 4px;
+      padding-bottom: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
     }
 
     tbody tr:hover {
@@ -117,19 +127,23 @@
     }
 
     td {
-      padding: 4px 1px;
+      padding: 3px 1px;
       border: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
-  .col-name,
   .col-tools {
-    width: 75px;
+    width: 64px;
   }
 
   .group-tools {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
     opacity: 0;
-    text-align: right;
 
     button {
       box-sizing: border-box;
@@ -152,9 +166,9 @@
     margin-bottom: 10px;
 
     > h3 {
-      margin: 6px 0 6px;
-      font-size: 1.2em;
-      font-weight: 700;
+      margin: 8px 0 5px;
+      font-size: 12px;
+      font-weight: 600;
     }
   }
 
@@ -166,7 +180,10 @@
   .input-box {
     flex: 1;
     margin: 0;
-    padding: 2px 5px;
+    padding: 3px 6px;
+    font-size: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
   }
 
   .button-group {
@@ -175,9 +192,10 @@
     text-align: right;
 
     button {
-      padding: 0 15px;
-      height: 23px;
-      border-radius: 8px;
+      padding: 0 12px;
+      height: 24px;
+      font-size: 12px;
+      border-radius: 6px;
     }
 
     .btn-submit {

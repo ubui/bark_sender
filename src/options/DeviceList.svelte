@@ -81,8 +81,8 @@
   <tbody>
     {#each deviceList as { alias, url }}
       <tr class:default-device={url === defaultDevice}>
-        <td class="default-alias">{alias}</td>
-        <td class="item_url">{url}</td>
+        <td class="default-alias" title={alias}>{alias}</td>
+        <td class="item_url" title={url}>{url}</td>
         <td class="device-tools">
           <button class="tool-default" title="设为默认" on:click={() => setAsDefaultDevice(url)}>
             <i class="iconfont icon-shoucang" />
@@ -118,19 +118,29 @@
 </form>
 
 <style lang="scss">
+  .option-title {
+    margin: 14px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
   .device-table {
     width: 100%;
     text-align: left;
     overflow-wrap: break-word;
     table-layout: fixed;
     border-collapse: collapse;
-    color: #666666;
+    color: var(--text-secondary);
+    font-size: 12px;
 
     thead {
       border-bottom: 1px solid #cccccc;
     }
     th {
-      padding-bottom: 4px;
+      padding-bottom: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
     }
 
     tbody tr:hover {
@@ -142,22 +152,26 @@
     }
 
     td {
-      padding: 4px 1px;
+      padding: 3px 1px;
       border: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
-  .col-alias,
-  .col-tools {
-    width: 75px;
+  .col-alias {
+    width: 110px;
   }
-  .col-url {
-    width: 200px;
+  .col-tools {
+    width: 64px;
   }
 
   .device-tools {
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
     opacity: 0;
-    text-align: right;
 
     button {
       box-sizing: border-box;
@@ -195,17 +209,20 @@
     margin-bottom: 10px;
 
     > h3 {
-      margin: 6px 0 6px;
-      font-size: 1.2em;
-      font-weight: 700;
+      margin: 8px 0 5px;
+      font-size: 12px;
+      font-weight: 600;
     }
 
     input {
       display: block;
       box-sizing: border-box;
       width: 100%;
-      margin-bottom: 6px;
-      padding: 2px 5px;
+      margin-bottom: 5px;
+      padding: 3px 6px;
+      font-size: 12px;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
     }
   }
 
@@ -213,9 +230,10 @@
     text-align: right;
 
     button {
-      width: 70px;
-      height: 30px;
-      border-radius: 8px;
+      width: 64px;
+      height: 24px;
+      font-size: 12px;
+      border-radius: 6px;
     }
 
     .btn-submit {

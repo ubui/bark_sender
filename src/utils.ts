@@ -1,4 +1,4 @@
-import type { SyncStore, LocalStore, ContentToPush } from './types';
+import type { SyncStore, LocalStore, ContentToPush, PushCache } from './types';
 
 type Store = SyncStore | LocalStore;
 
@@ -87,24 +87,27 @@ export const notifyPushed = (message: string): void => {
 export const pushContent = async (
   { text, url }: ContentToPush,
   target?: string,
-  group?: string
+  group?: string,
+  // 弹窗等已在内存中持有设置的场景传入，跳过存储往返，点击后立即发起请求
+  cache?: PushCache
 ): Promise<boolean> => {
   try {
-    // 推送链路只保留一轮存储往返：sync 六键一次批量读 + local 一次并行读
-    const [
-      { defaultDevice, rememberGroup, archiveOption, pushSound, isAutoCopy, shouldNotify },
-      currentGroup,
-    ] = await Promise.all([
-      syncStore.get([
-        'defaultDevice',
-        'rememberGroup',
-        'archiveOption',
-        'pushSound',
-        'isAutoCopy',
-        'shouldNotify',
-      ]),
-      localStore.get('currentGroup'),
-    ]);
+    // 无缓存时才回存储读取：sync 六键一次批量读 + local 一次并行读
+    const [synced, currentGroup] = cache
+      ? ([cache, cache.currentGroup] as [PushCache, string])
+      : await Promise.all([
+          syncStore.get([
+            'defaultDevice',
+            'rememberGroup',
+            'archiveOption',
+            'pushSound',
+            'isAutoCopy',
+            'shouldNotify',
+          ]),
+          localStore.get('currentGroup'),
+        ]);
+    const { defaultDevice, rememberGroup, archiveOption, pushSound, isAutoCopy, shouldNotify } =
+      synced;
 
     // 没有写成 `if (!(target = target || defaultDevice))`
     // 是为了 target === '' 时能报错而非获取默认值

@@ -97,32 +97,33 @@
 
 <style lang="scss">
   .option-title {
-    margin: 15px 0 6px;
-    font-size: 1.3em;
-    font-weight: 700;
+    margin: 2px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .option-item {
-    margin-bottom: 6px;
+    margin-bottom: 5px;
+    font-size: 12px;
 
     select,
     input {
-      margin: 0 0 0 4px;
+      margin: 0 0 0 6px;
       font-size: 12px;
     }
 
     .select-wrapper {
-      border-bottom: 1px solid #333333;
+      border-bottom: 1px solid var(--text-secondary);
     }
     select {
-      color: #333333;
+      color: var(--text-primary);
       background-color: transparent;
       border: none;
     }
 
     input[type='text'] {
       border: none;
-      border-bottom: 1px solid #333333;
+      border-bottom: 1px solid var(--text-secondary);
     }
     input[type='checkbox'] {
       vertical-align: middle;

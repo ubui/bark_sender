@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { localStore, syncStore, pushContent, EMPTY_GROUP } from '../utils';
-  import type { Device } from '../types';
+  import type { Device, PushCache } from '../types';
 
   const EMPTY_GROUP_NAME = '默认';
 
@@ -21,9 +21,12 @@
       : sendStatus === 'emptyClipboard'
       ? '剪贴板为空，或无法读取剪贴板'
       : '';
+
+  // 推送设置在弹窗打开时一次读入内存，点击发送后 0 次存储往返、立即发起请求
+  let pushCache: PushCache | undefined;
   const pushMsg = async (msg: Parameters<PushContent>[0]) => {
     sendStatus = 'sending';
-    const isPushed = await pushContent(msg, sendTarget, sendGroup);
+    const isPushed = await pushContent(msg, sendTarget, sendGroup, pushCache);
     sendStatus = isPushed ? 'sent' : 'failed';
   };
 
@@ -92,6 +95,9 @@
     if (sendGroup !== savedGroup) {
       savedGroup = sendGroup;
       localStore.set({ currentGroup: sendGroup });
+      if (pushCache) {
+        pushCache.currentGroup = sendGroup;
+      }
     }
   };
   const persistTarget = () => {
@@ -102,13 +108,32 @@
   };
 
   onMount(async () => {
-    // 初始数据并行读取：一次批量 sync + 两次并行 local，替代原来的 5 次串行等待
-    const [{ deviceList: devices, msgGroups: groups, rememberGroup }, currentSelect, currentGroup] =
-      await Promise.all([
-        syncStore.get(['deviceList', 'msgGroups', 'rememberGroup']),
-        localStore.get('currentSelect'),
-        localStore.get('currentGroup'),
-      ]);
+    // 初始数据两轮并行读取拿齐全部所需设置（sync 批量 + local 批量）
+    const [
+      {
+        deviceList: devices,
+        msgGroups: groups,
+        rememberGroup,
+        defaultDevice,
+        isAutoCopy,
+        archiveOption,
+        pushSound,
+        shouldNotify,
+      },
+      { currentSelect, currentGroup },
+    ] = await Promise.all([
+      syncStore.get([
+        'deviceList',
+        'msgGroups',
+        'rememberGroup',
+        'defaultDevice',
+        'isAutoCopy',
+        'archiveOption',
+        'pushSound',
+        'shouldNotify',
+      ]),
+      localStore.get(['currentSelect', 'currentGroup']),
+    ]);
 
     deviceList = devices;
     sendTarget = currentSelect || devices[0]?.url || '';
@@ -117,6 +142,16 @@
     msgGroups = [EMPTY_GROUP, ...groups];
     sendGroup = rememberGroup ? currentGroup || EMPTY_GROUP : EMPTY_GROUP;
     savedGroup = currentGroup || EMPTY_GROUP;
+
+    pushCache = {
+      defaultDevice,
+      rememberGroup,
+      archiveOption,
+      pushSound,
+      isAutoCopy,
+      shouldNotify,
+      currentGroup: currentGroup || EMPTY_GROUP,
+    };
   });
 </script>
 
@@ -143,10 +178,10 @@
   </div>
 </div>
 <div class="shortcuts">
-  <button class="send-page" on:click={sendCurPage}>
+  <button class="send-page" on:click={sendCurPage} disabled={sendStatus === 'sending'}>
     <i class="iconfont icon-computer" />发送页面网址
   </button>
-  <button class="send-clipboard" on:click={sendClipboard}>
+  <button class="send-clipboard" on:click={sendClipboard} disabled={sendStatus === 'sending'}>
     <i class="iconfont icon-task" />发送剪贴板内容
   </button>
   <textarea class="clipboard-area" tabindex="-1" bind:this={clipboardTextArea} />
@@ -155,7 +190,9 @@
   <h3>发送自定义文字</h3>
   <div class="custom-main">
     <textarea placeholder="输入后，点击右下角按钮发送" bind:value={textAreaValue} />
-    <button class="send-custom" on:click={sendCustomText}>发送</button>
+    <button class="send-custom" on:click={sendCustomText} disabled={sendStatus === 'sending'}>
+      发送
+    </button>
   </div>
 </div>
 <div class="send-status" class:failed={sendStatus === 'failed' || sendStatus === 'emptyClipboard'}>
@@ -168,52 +205,31 @@
 <style lang="scss">
   :global(body) {
     width: 350px;
-    margin: 15px 10px 10px;
-  }
-
-  .send-status {
-    height: 18px;
-    margin-bottom: 4px;
-    color: #666666;
-    text-align: center;
-    font-size: 12px;
-    line-height: 18px;
-
-    &.failed {
-      color: #d92323;
-    }
-  }
-
-  button {
-    height: 35px;
-    border-radius: 8px;
-  }
-
-  .iconfont {
-    display: inline-block;
-    margin-right: 6px;
-    transform: scale(1.5); /* 使用 transform 放大而非改字号，以使 iconfont 保持垂直居中 */
+    margin: 12px;
   }
 
   .send-option-wrapper {
     display: flex;
     justify-content: flex-end;
-    margin-bottom: 10px;
+    gap: 12px;
+    margin-bottom: 8px;
   }
 
   .send-option {
     flex: none;
+    font-size: 12px;
+    color: var(--text-secondary);
     text-align: right;
-
-    + * {
-      margin-left: 10px;
-    }
   }
 
   .select-wrapper {
-    border-bottom: 1px solid #000000;
+    border-bottom: 1px solid var(--text-secondary);
   }
   select {
+    max-width: 110px;
+    padding: 1px 2px;
+    font-size: 12px;
+    color: var(--text-primary);
     background-color: transparent;
     border: none;
   }
@@ -221,12 +237,16 @@
   .shortcuts {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 10px;
+    gap: 8px;
+    margin-bottom: 8px;
 
     > button {
-      flex: none;
-      width: 170px;
+      flex: 1;
+      height: 30px;
       color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: var(--radius-m);
     }
   }
 
@@ -238,6 +258,12 @@
     background-color: #60a604;
   }
 
+  .iconfont {
+    display: inline-block;
+    margin-right: 5px;
+    transform: scale(1.3); /* 使用 transform 放大而非改字号，以使 iconfont 保持垂直居中 */
+  }
+
   .clipboard-area {
     position: absolute;
     z-index: -1;
@@ -246,29 +272,55 @@
 
   .send-custom-area {
     h3 {
-      margin: 10px 0 6px 2px; /* 2px 的 margin-left 起到视觉对齐效果 */
-      font-size: 1.3em;
+      margin: 8px 0 4px 2px;
+      font-size: 12px;
+      font-weight: 600;
     }
   }
 
   .custom-main {
     display: flex;
-    margin-bottom: 10px;
+    gap: 8px;
+    margin-bottom: 4px;
 
     textarea {
       flex: 1;
-      height: 150px;
-      padding: 5px;
+      height: 104px;
+      padding: 6px 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
       resize: vertical;
-      /* overflow-y: scroll; 默认样式似乎更自然*/
     }
   }
 
   .send-custom {
     align-self: flex-end;
-    width: 70px;
-    margin-left: 10px;
-    background-color: #d92323;
+    width: 60px;
+    height: 28px;
     color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    background-color: #d92323;
+    border-radius: var(--radius-m);
+  }
+
+  button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .send-status {
+    min-height: 16px;
+    margin-bottom: 2px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+
+    &.failed {
+      color: #d92323;
+    }
   }
 </style>

@@ -16,7 +16,7 @@
 <style lang="scss">
   :global(body) {
     width: 350px;
-    margin: 15px 10px 10px;
+    margin: 12px;
   }
 
   .footer {
@@ -24,9 +24,7 @@
       visibility: hidden;
     }
     a .iconfont {
-      display: inline-block;
-      margin-right: 6px;
-      transform: scale(1.5);
+      transform: scale(1.3);
     }
   }
 </style>
