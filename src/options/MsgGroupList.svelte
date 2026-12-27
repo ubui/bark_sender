@@ -94,7 +94,7 @@
 
 <style lang="scss">
   .option-title {
-    margin: 14px 0 6px;
+    margin: 10px 0 4px;
     font-size: 13px;
     font-weight: 600;
   }
@@ -163,10 +163,10 @@
   }
 
   .group-form {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 
     > h3 {
-      margin: 8px 0 5px;
+      margin: 6px 0 4px;
       font-size: 12px;
       font-weight: 600;
     }

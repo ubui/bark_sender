@@ -101,25 +101,27 @@
 <form class="device-form" class:editing-form={isInEditMode}>
   <h3>{isInEditMode ? '编辑设备' : '添加设备'}</h3>
   <input type="text" placeholder="设备名称" required bind:value={deviceInEdit.alias} />
-  <input
-    type="url"
-    placeholder="URL 地址，形如 http://abc.com/myurl/"
-    pattern="^\s*https?:\/\/.+\/.+\/\s*$"
-    title="必须以 http 或 https 开头，反斜杠结尾"
-    required
-    bind:value={deviceInEdit.url}
-  />
-  <div class="button-group">
-    <button type="submit" class="btn-submit" on:click|preventDefault={submitEdit}>
-      {isInEditMode ? '确定' : '添加'}
-    </button>
-    <button type="button" class="btn-cancel" on:click={exitEditMode}>取消</button>
+  <div class="input-area">
+    <input
+      type="url"
+      placeholder="URL 地址，形如 http://abc.com/myurl/"
+      pattern="^\s*https?:\/\/.+\/.+\/\s*$"
+      title="必须以 http 或 https 开头，反斜杠结尾"
+      required
+      bind:value={deviceInEdit.url}
+    />
+    <div class="button-group">
+      <button type="submit" class="btn-submit" on:click|preventDefault={submitEdit}>
+        {isInEditMode ? '确定' : '添加'}
+      </button>
+      <button type="button" class="btn-cancel" on:click={exitEditMode}>取消</button>
+    </div>
   </div>
 </form>
 
 <style lang="scss">
   .option-title {
-    margin: 14px 0 6px;
+    margin: 10px 0 4px;
     font-size: 13px;
     font-weight: 600;
   }
@@ -206,10 +208,10 @@
   }
 
   .device-form {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 
     > h3 {
-      margin: 8px 0 5px;
+      margin: 6px 0 4px;
       font-size: 12px;
       font-weight: 600;
     }
@@ -218,7 +220,7 @@
       display: block;
       box-sizing: border-box;
       width: 100%;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       padding: 3px 6px;
       font-size: 12px;
       border: 1px solid var(--color-border);
@@ -226,11 +228,23 @@
     }
   }
 
+  .input-area {
+    display: flex;
+    align-items: center;
+
+    input {
+      flex: 1;
+      margin-bottom: 0;
+    }
+  }
+
   .button-group {
+    flex: none;
+    margin-left: 10px;
     text-align: right;
 
     button {
-      width: 64px;
+      padding: 0 12px;
       height: 24px;
       font-size: 12px;
       border-radius: 6px;
